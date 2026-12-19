@@ -7,6 +7,7 @@ import os
 import re
 import time
 from pathlib import Path
+import gzip
 
 import requests
 from playwright.sync_api import sync_playwright
@@ -22,13 +23,9 @@ GA6_URL = os.getenv(
     "https://exam.sanand.workers.dev/tds-2026-09-ga6",
 ).strip()
 
-# STORAGE_STATE = os.getenv("STORAGE_STATE", "storage_state.json").strip()
-# STORAGE_STATE_B64 = os.getenv("STORAGE_STATE_B64", "").strip()
-import gzip
+STORAGE_STATE = os.getenv("STORAGE_STATE", "storage_state.json").strip()
+STORAGE_STATE_B64 = os.getenv("STORAGE_STATE_B64", "").strip()
 
-raw = gzip.decompress(base64.b64decode(STORAGE_STATE_B64))
-json.loads(raw)
-Path(STORAGE_STATE).write_bytes(raw)
 
 ASSIGNMENT_ID_ENV = os.getenv("ASSIGNMENT_ID", "").strip()
 DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
@@ -56,7 +53,7 @@ def log(message):
 # ---------------------------------------------------------------------------
 
 def ensure_storage_state():
-    """Recreate storage_state.json from STORAGE_STATE_B64 when running on Railway."""
+    """Recreate storage_state.json from STORAGE_STATE_B64 on Railway."""
     if Path(STORAGE_STATE).exists():
         return
 
@@ -65,13 +62,18 @@ def ensure_storage_state():
         return
 
     try:
-        raw = base64.b64decode(STORAGE_STATE_B64)
-        json.loads(raw)  # make sure it is valid JSON
+        decoded = base64.b64decode(STORAGE_STATE_B64)
+
+        try:
+            raw = gzip.decompress(decoded)
+        except OSError:
+            raw = decoded
+
+        json.loads(raw)
         Path(STORAGE_STATE).write_bytes(raw)
         log("Created storage_state.json from STORAGE_STATE_B64.")
     except Exception as exc:
         raise RuntimeError(f"Could not decode STORAGE_STATE_B64: {exc}") from exc
-
 
 def launch_context(playwright):
     browser = playwright.chromium.launch(
