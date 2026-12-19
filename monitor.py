@@ -22,8 +22,13 @@ GA6_URL = os.getenv(
     "https://exam.sanand.workers.dev/tds-2026-09-ga6",
 ).strip()
 
-STORAGE_STATE = os.getenv("STORAGE_STATE", "storage_state.json").strip()
-STORAGE_STATE_B64 = os.getenv("STORAGE_STATE_B64", "").strip()
+# STORAGE_STATE = os.getenv("STORAGE_STATE", "storage_state.json").strip()
+# STORAGE_STATE_B64 = os.getenv("STORAGE_STATE_B64", "").strip()
+import gzip
+
+raw = gzip.decompress(base64.b64decode(STORAGE_STATE_B64))
+json.loads(raw)
+Path(STORAGE_STATE).write_bytes(raw)
 
 ASSIGNMENT_ID_ENV = os.getenv("ASSIGNMENT_ID", "").strip()
 DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
